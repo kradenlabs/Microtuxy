@@ -1,6 +1,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 out="$PWD/dist"
+grep -qx CONFIG_COMPAT_32BIT_TIME=y "$out/linux.config" || { echo "Rebuild Linux with 32-bit time syscall support for Wi-Fi" >&2; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
@@ -13,6 +14,7 @@ cp "$out"/wpa_* "$out/../wifi" "$out/../dhcp" bin/
 chmod 755 bin/*
 cp "$out/../init" init
 chmod 755 init bin/busybox
+for script in init bin/wifi bin/dhcp; do qemu-arm -cpu cortex-a8 bin/busybox sh -n "$script"; done
 chmod 1777 tmp
 echo 'root:x:0:0:root:/root:/bin/sh' >etc/passwd
 echo 'root:x:0:' >etc/group

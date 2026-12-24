@@ -2,6 +2,8 @@
 set -eu
 umask 077
 dir=/run/wifi
+# The RTL8723DS supports 2.4 GHz only. cfg80211 applies regulatory limits.
+freqs="2412 2417 2422 2427 2432 2437 2442 2447 2452 2457 2462 2467 2472 2484"
 mkdir -p "$dir"
 cli() { wpa_cli -p "$dir/control" -i wlan0 "$@"; }
 stop_wifi() {
@@ -31,11 +33,12 @@ fi
 case "$1" in
     status)
         ifconfig wlan0
-        cli status || echo 'Wi-Fi is idle.'
+        cli status 2>/dev/null || echo 'Wi-Fi is idle.'
         ;;
     scan)
         if ! cli ping >/dev/null 2>&1; then
             echo "ctrl_interface=$dir/control" >"$dir/config"
+            echo "freq_list=$freqs" >>"$dir/config"
             start_wifi
         fi
         cli scan
@@ -54,6 +57,7 @@ case "$1" in
         stop_wifi
         cat >"$dir/config" <<CONF
 ctrl_interface=$dir/control
+freq_list=$freqs
 network={
     ssid="$ssid"
     key_mgmt=WPA-PSK
@@ -64,10 +68,9 @@ network={
 CONF
         unset key
         start_wifi
-        n=0
-        until cli status | grep -qx 'wpa_state=COMPLETED'; do
-            n=$((n+1))
-            if [ "$n" -ge 35 ]; then
+        for n in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35; do
+            cli status | grep -qx 'wpa_state=COMPLETED' && break
+            if [ "$n" -eq 35 ]; then
                 echo 'Association timed out. Check the SSID and WPA2 password.' >&2
                 stop_wifi
                 exit 1
@@ -76,10 +79,9 @@ CONF
         done
         udhcpc -f -i wlan0 -s /bin/dhcp </dev/null >"$dir/dhcp.log" 2>&1 &
         echo "$!" >"$dir/dhcp.pid"
-        n=0
-        until [ -f "$dir/bound" ]; do
-            n=$((n+1))
-            if [ "$n" -ge 15 ]; then
+        for n in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+            [ -f "$dir/bound" ] && break
+            if [ "$n" -eq 15 ]; then
                 echo 'Associated, still waiting for DHCP. See /run/wifi/dhcp.log.' >&2
                 exit 1
             fi

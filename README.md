@@ -4,9 +4,9 @@ For a Git checkout, follow **Build and tests** first to create dist. For a prebu
 
 ## Windows USB terminal
 
-Download **Microtuxy-CHIP-Pro.zip** from the [RC2 release](https://github.com/kradenlabs/Microtuxy/releases/tag/v0.1.0-rc.2), extract the whole folder, and keep Microtuxy.exe beside flash.py and dist. Use a trusted PC. The USB port exposes an unauthenticated root shell.
+Download **Microtuxy-CHIP-Pro.zip** from the [RC3 release](https://github.com/kradenlabs/Microtuxy/releases/tag/v0.1.0-rc.3), extract the whole folder, and keep Microtuxy.exe beside flash.py and dist. Use a trusted PC. The USB port exposes an unauthenticated root shell.
 
-The tested bare Pro booted Linux 6.12.85 over USB, returned a shell, detected wlan0 and reported about 8.3 MiB used at idle. Wi-Fi association and DHCP are unverified.
+In RC2 the bare Pro booted Linux 6.12.85 over USB, returned a shell, detected wlan0 and reported about 8.3 MiB used at idle. Wi-Fi association and DHCP are unverified.
 
 1. Install usbipd-win and WSL2 with the distribution named Ubuntu. Inside Ubuntu run `sudo apt install python3 sunxi-tools`.
 2. Connect one Pro in FEL mode using a data cable. In administrator PowerShell run `usbipd list`. Identify the FEL device (1f3a:efe8) and run `usbipd bind --busid BUSID` once with its actual bus ID.
@@ -31,7 +31,13 @@ The Wi-Fi helper, WPA tools and shell built-ins are separate from the BusyBox li
 
 From this folder in PowerShell run `python flash.py check`. This validates the SHA-256 manifest, formats, board strings and RAM layout without USB access. These checks detect corruption. Use only trusted bundles since the checksums are bundled with the code.
 
-For an emulated session run `wsl bash smoke.sh`. It starts a related Cubieboard A10 machine with a test device tree, limits Linux to 256 MiB, runs diagnostics and exits. The included kernel and initramfs reached the shell and reported about 8.6 MiB used. Emulation skips the Pro SPL, U-Boot, USB and actual board peripherals. The unrelated emulated Ethernet and reserved memory warnings are expected in this configuration.
+### Interactive emulator
+
+On Windows with Ubuntu in WSL2, extract the entire ZIP and double-click **Emulator.cmd**, or run `wsl -d Ubuntu -- bash emu.sh` from PowerShell in this folder. On Linux run `bash emu.sh`. If QEMU is missing, install it in Ubuntu with `sudo apt update && sudo apt install qemu-system-arm`.
+
+Wait for `microtuxy#` and try `uname -a`, `free`, or `busybox --list`. To quit, press **Ctrl+A**, release, then press **X**. This session uses RAM only and requires no physical board. The included emulator has no Wi-Fi radio. The separate simulated WPA2 test used a test-only kernel and virtual access point.
+
+For an automated test run `wsl -d Ubuntu -- bash smoke.sh`. It starts a related Cubieboard A10 machine with a test device tree, limits Linux to 256 MiB, runs diagnostics and exits. The included kernel and initramfs reached the shell and reported about 8.6 MiB used. Emulation skips the Pro SPL, U-Boot, USB and actual board peripherals. The unrelated emulated Ethernet and reserved memory warnings are expected in this configuration.
 
 ## First boot over USB
 
@@ -48,7 +54,7 @@ The RAM path uses [sunxi FEL](https://docs.u-boot.org/en/latest/board/allwinner/
 
 The [Pro](https://docs.getchip.cc/chip_pro) uses RTL8723DS over SDIO. Use a visible 2.4 GHz WPA2-Personal network with AES/CCMP. In the serial shell run `wifi scan`, then `wifi connect`. Enter the exact network name and the passphrase at the hidden prompt. DHCP supplies IPv4 and DNS. Check `wifi status` or disconnect with `wifi off`. Credentials stay in RAM and disappear on disconnect or power loss. No automatic login, WPA3-only or enterprise support.
 
-The emulator checks the tools, missing-radio handling and loopback. Real radio association and DHCP still need verification on the Pro. If wlan0 is missing, check `dmesg` for SDIO and firmware errors. Keep the loader and image together because the larger root filesystem requires the updated script address.
+RC3 removes unsupported shell arithmetic and restores the ARM time system calls required by wpa_supplicant. Boot the updated RAM image to use it. The emulator checks the tools, missing-radio handling and loopback. Real radio association and DHCP still need verification on the Pro. If wlan0 is missing, check `dmesg` for SDIO and firmware errors. Keep the loader and image together because the larger root filesystem requires the updated script address.
 
 The firmware directory includes the unmodified [Realtek firmware](https://gitlab.com/kernel-firmware/linux-firmware/-/tree/main/rtw88) and Ubuntu wireless-regdb 2026.05.30 with license notices.
 

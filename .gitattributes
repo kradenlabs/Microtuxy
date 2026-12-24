@@ -3,3 +3,4 @@
 *.dtb binary
 *.db binary
 *.p7s binary
+*.cmd text eol=crlf
