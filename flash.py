@@ -11,7 +11,7 @@ DIST = Path(__file__).resolve().parent / "dist"
 SPL = "u-boot-sunxi-with-spl.bin"
 DTB = "sun5i-gr8-chip-pro.dtb"
 LOAD = {"zImage": 0x42000000, DTB: 0x42F00000,
-        "rootfs.gz": 0x43000000, "boot.scr": 0x43800000}
+        "rootfs.gz": 0x43000000, "boot.scr": 0x44000000}
 
 
 def verify(folder):
@@ -25,7 +25,7 @@ def verify(folder):
         if not blob or line != hashlib.sha256(blob).hexdigest() + "  " + name:
             raise ValueError("Checksum mismatch for " + name)
         files[name] = blob
-    for name, end in zip(LOAD, [LOAD[DTB], LOAD["rootfs.gz"], LOAD["boot.scr"], 0x43900000]):
+    for name, end in zip(LOAD, [LOAD[DTB], LOAD["rootfs.gz"], LOAD["boot.scr"], 0x44100000]):
         if LOAD[name] + len(files[name]) > end:
             raise ValueError("RAM slot too small for " + name)
     if (files[SPL][4:12] != b"eGON.BT0" or len(files[SPL]) > 0x100000

@@ -43,7 +43,7 @@ class Loader(unittest.TestCase):
         self.assertEqual(run.call_args.args[0], [
             "sunxi-fel", "-d", "001:003", "uboot", flash.SPL,
             "write", "0x42000000", "zImage", "write", "0x42f00000", flash.DTB,
-            "write", "0x43000000", "rootfs.gz", "write", "0x43800000", "boot.scr"])
+            "write", "0x43000000", "rootfs.gz", "write", "0x44000000", "boot.scr"])
 
 
 if __name__ == "__main__":

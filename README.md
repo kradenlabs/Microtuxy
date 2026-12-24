@@ -2,9 +2,56 @@
 
 For a Git checkout, follow **Build and tests** first to create dist. For a prebuilt ZIP, start with the offline check. The USB loader runs a temporary Linux system and leaves the original installation in place. Only the optional on-board installer writes files to internal storage. Neither path replaces the bootloader.
 
+## Microtuxy apps
+
+Use this developer bundle as a unit. The older RC3 loader expects a smaller RAM image. Close any older emulator or USB terminal before starting the new one. A fresh RAM boot clears session files, so save work first.
+
+### Try the examples
+
+Launch Emulator.cmd, or use Microtuxy.exe for the Pro. Inside the Microtuxy shell run
+
+```sh
+ls /apps
+mtc run /apps/hello.rs.mtx
+mtc run /apps/hello.py.mtx
+mtc run /apps/blink.micro.py.mtx
+```
+
+### Create an app in either terminal
+
+```sh
+echo 'print("Hello from my app")' > /tmp/demo.py
+mtc build /tmp/demo.py /tmp/demo.mtx
+mtc info /tmp/demo.mtx
+mtc run /tmp/demo.mtx
+```
+
+For MicroPython use a filename ending in .micro.py. You can edit files with vi, or enter the interactive interpreters with `python` and `micropython`. Ctrl+D leaves the interpreter. The image includes a reduced CPython 3.13.5 standard library and a minimal MicroPython 1.25 Unix port. No pip, TLS stack for Python, or MicroPython hardware-specific machine module is included. MicroPython packages execute by importing the app module, so use top-level statements. Apps are single-file programs. Keep copies of your source on the PC.
+
+### Compile on the PC and load into either target
+
+In PowerShell in the extracted folder run `wsl -d Ubuntu`. Use the following commands in Ubuntu. The current development PC already has these build tools. On a new computer install python3, qemu-user, gcc-arm-linux-gnueabihf, cpio, gzip and u-boot-tools. For Rust, install rustup and use `rustup target add armv7-unknown-linux-musleabihf` with Rust 1.90.0.
+
+```sh
+echo 'fn main() { println!("My first Rust app"); }' > demo.rs
+bash mtc.sh demo.rs
+```
+
+The command compiles with rustc, creates apps/demo.rs.mtx and repacks dist for the next RAM boot. It also accepts .py and .micro.py. Restart the emulator or boot the Pro from FEL, then run `mtc run /apps/demo.rs.mtx`. Rust compilation takes place on Ubuntu to save RAM. This supports single-file Rust using the standard library. No Cargo workspace support is included.
+
+The compiler refuses overwrites. For another build, rename or remove only the old output in apps, then repeat the command. To repack after removing apps run `bash package.sh`. Each compiled payload is limited to 4 MiB and the entire compressed root filesystem to 16 MiB. Check the result with `python3 flash.py check`.
+
+### Execution boundary
+
+MTC wraps compiled ARM ELF, CPython bytecode or MicroPython bytecode in a versioned, compressed .mtx container with a SHA-256 corruption check. There is no executable header or PC file association. The launcher checks the ARMv7 platform, device tree, kernel command line and Microtuxy image marker. It drops root and supplementary groups, limits virtual address space to 64 MiB and runs in temporary storage. Direct interpreter commands from the root shell do not have those restrictions.
+
+This is an accidental-launch safeguard. The format is public, the marker can be imitated, and the checksum proves no authorship. Someone can extract or port a program. Apps share an unprivileged user and can access the network and readable files. Never compile or run untrusted sources or apps. The emulator has no host filesystem share. The Windows terminal and build tools themselves are PC programs.
+
+Run `bash test-apps.sh` in Ubuntu for the QEMU app checks. The hardware test of RC2 predates this developer build.
+
 ## Windows USB terminal
 
-Download **Microtuxy-CHIP-Pro.zip** from the [RC3 release](https://github.com/kradenlabs/Microtuxy/releases/tag/v0.1.0-rc.3), extract the whole folder, and keep Microtuxy.exe beside flash.py and dist. Use a trusted PC. The USB port exposes an unauthenticated root shell.
+Extract the complete **Microtuxy-Developer.zip** folder and keep Microtuxy.exe beside flash.py and dist. Use a trusted PC. The USB port exposes an unauthenticated root shell.
 
 In RC2 the bare Pro booted Linux 6.12.85 over USB, returned a shell, detected wlan0 and reported about 8.3 MiB used at idle. Wi-Fi association and DHCP are unverified.
 
@@ -72,8 +119,8 @@ For a one-time boot interrupt the **original** U-Boot. Use its known working UBI
 ubifsload 0x42000000 /microtuxy/zImage
 ubifsload 0x42f00000 /microtuxy/sun5i-gr8-chip-pro.dtb
 ubifsload 0x43000000 /microtuxy/rootfs.gz
-ubifsload 0x43800000 /microtuxy/boot.scr
-source 0x43800000
+ubifsload 0x44000000 /microtuxy/boot.scr
+source 0x44000000
 ```
 
 No saveenv is needed. Restart normally to return to the original OS. To reclaim space there, inspect /microtuxy and remove only the four installed files and the empty directory.
@@ -83,7 +130,7 @@ No saveenv is needed. Restart normally to return to the original OS. To reclaim 
 To build on Ubuntu with a Linux filesystem for the source cache, install the following dependencies and run the scripts from this directory.
 
 ```sh
-sudo apt install pkg-config build-essential gcc-arm-linux-gnueabihf libc6-dev-armhf-cross bison flex bc libssl-dev libgnutls28-dev swig python3-dev python3-setuptools python3-pyelftools libelf-dev qemu-user qemu-system-arm cpio u-boot-tools device-tree-compiler wget xz-utils bzip2 gzip
+sudo apt install pkg-config build-essential gcc-arm-linux-gnueabihf libc6-dev-armhf-cross bison flex bc libssl-dev libgnutls28-dev swig python3-dev python3-setuptools python3-pyelftools libelf-dev qemu-user qemu-system-arm cpio u-boot-tools device-tree-compiler wget xz-utils bzip2 gzip dpkg-dev
 bash build.sh
 python3 -B -m unittest
 bash smoke.sh

@@ -21,5 +21,6 @@ fetch busybox-1.37.0.tar.bz2 https://busybox.net/downloads/busybox-1.37.0.tar.bz
 (cd u-boot-2025.01 && bash "$src/uboot.sh")
 (cd busybox-1.37.0 && bash "$src/busybox.sh")
 bash "$src/wireless.sh"
+bash "$src/sdk.sh"
 bash "$src/package.sh"
 python3 "$src/flash.py" check

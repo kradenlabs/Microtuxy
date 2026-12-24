@@ -10,7 +10,7 @@ trap 'rm -f "$log"' EXIT
   printf 'ifconfig lo\nping -c 1 127.0.0.1 && echo SMOKE_OK\n'
   sleep 6
   printf '\001x'
-) | timeout 15 qemu-system-arm -M cubieboard -m 512M -nographic -nic none -kernel dist/zImage -dtb "$dtb" -initrd dist/rootfs.gz -append 'console=ttyS0,115200n8 rdinit=/init panic=0 mem=256M' | tee "$log"
+) | timeout 15 qemu-system-arm -M cubieboard -m 512M -nographic -nic none -kernel dist/zImage -dtb "$dtb" -initrd dist/rootfs.gz -append 'console=ttyS0,115200n8 rdinit=/init panic=0 microtuxy.app=1 mem=256M' | tee "$log"
 grep -q '^SMOKE_OK' "$log"
 grep -q '^wpa_supplicant v2.11' "$log"
 grep -q '^wpa_cli v2.11' "$log"
