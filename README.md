@@ -2,6 +2,31 @@
 
 For a Git checkout, follow **Build and tests** first to create dist. For a prebuilt ZIP, start with the offline check. The USB loader runs a temporary Linux system and leaves the original installation in place. Only the optional on-board installer writes files to internal storage. Neither path replaces the bootloader.
 
+## Windows USB terminal
+
+Download **Microtuxy-CHIP-Pro.zip** from the [RC2 release](https://github.com/kradenlabs/Microtuxy/releases/tag/v0.1.0-rc.2), extract the whole folder, and keep Microtuxy.exe beside flash.py and dist. Use a trusted PC. The USB port exposes an unauthenticated root shell.
+
+The tested bare Pro booted Linux 6.12.85 over USB, returned a shell, detected wlan0 and reported about 8.3 MiB used at idle. Wi-Fi association and DHCP are unverified.
+
+1. Install usbipd-win and WSL2 with the distribution named Ubuntu. Inside Ubuntu run `sudo apt install python3 sunxi-tools`.
+2. Connect one Pro in FEL mode using a data cable. In administrator PowerShell run `usbipd list`. Identify the FEL device (1f3a:efe8) and run `usbipd bind --busid BUSID` once with its actual bus ID.
+3. Double-click Microtuxy.exe. It attaches the device, verifies the RAM image and asks you to type `CHIP PRO RAM` for an unrecognized board. Confirm only for a physical C.H.I.P. Pro. It then waits for the Windows USB serial port and opens the shell. No UART adapter is required for the Linux shell.
+4. Press Enter for a prompt. Press **Ctrl+]** to close the terminal. Reopen the app to reconnect without rebooting. Losing power clears this session. A blank board needs a fresh RAM boot each time.
+
+To build the Windows executable with Python 3.13, install `pyserial==3.5` and `pyinstaller==6.22.3`, then run `python -m PyInstaller --onefile --console --name Microtuxy --distpath . terminal.py`.
+
+## Shell commands
+
+| Task | Commands |
+| --- | --- |
+| Wi-Fi | `wifi scan`, `wifi connect`, `wifi status`, `wifi off` |
+| Network | `ifconfig wlan0`, `route -n`, `ping -c 3 1.1.1.1`, `nslookup example.com` |
+| System | `uname -a`, `uptime`, `free`, `ps`, `top`, `dmesg` |
+| Files | `pwd`, `ls`, `cd /tmp`, `cat`, `vi`, `cp`, `mv`, `mkdir`, `df`, `du` |
+| Help | `busybox --list` lists 73 applets. Try `ping --help` for usage. |
+
+The Wi-Fi helper, WPA tools and shell built-ins are separate from the BusyBox list.
+
 ## Try it without connecting the board
 
 From this folder in PowerShell run `python flash.py check`. This validates the SHA-256 manifest, formats, board strings and RAM layout without USB access. These checks detect corruption. Use only trusted bundles since the checksums are bundled with the code.
@@ -11,11 +36,11 @@ For an emulated session run `wsl bash smoke.sh`. It starts a related Cubieboard 
 ## First boot over USB
 
 1. Confirm that the board is a **C.H.I.P. Pro with GR8**. Stop if uncertain. Disconnect other FEL devices. Shut down the installed OS cleanly. Use a known good data cable and stable power. Never interrupt a running storage write.
-2. On the official Pro Developer's Kit use its USB0 + UART1 connector. Hold FEL while connecting power, then release. Open the kit's UART1 serial port at **115200 8N1**, no flow control. A bare module needs a suitable carrier with documented FEL and UART access. Do not guess pin connections. See the [Pro Developer's Kit guide](https://docs.getchip.cc/chip_pro_devkit).
+2. On the official Pro Developer's Kit use its USB0 + UART1 connector. Hold FEL while connecting power, then release. Open the kit's UART1 serial port at **115200 8N1**, no flow control. On a bare Pro, the USB shell becomes available after Linux starts. Early boot logs require UART1. Do not guess pin connections. See the [Pro Developer's Kit guide](https://docs.getchip.cc/chip_pro_devkit).
 3. Use Linux with Python 3 and sunxi-tools. On Ubuntu these are available via `sudo apt install python3 sunxi-tools`. On Windows, WSL2 needs USB passthrough. See [Microsoft's USB guide](https://learn.microsoft.com/en-us/windows/wsl/connect-usb). Keep Ubuntu running, use `usbipd list` in PowerShell, identify only the FEL device (1f3a:efe8), run `usbipd bind --busid BUSID` as administrator once, then `usbipd attach --wsl --busid BUSID` with its actual bus ID. Keep the serial adapter on Windows. If in doubt, stop.
 4. In Ubuntu, from the project directory, run `sudo python3 flash.py probe`. This checks FEL identification. A13 is the expected family identifier and is shared with other boards. If identification fails, stop and check the cable, permissions and board model.
 5. Run `sudo python3 flash.py boot` and type `CHIP PRO RAM` only after confirming the physical board. Leave the serial terminal idle through the U-Boot countdown. Look for `microtuxy#`. A successful USB transfer alone does not confirm boot.
-6. Try `free`, `ps`, `uname -a`, `vi` and `busybox --list`. All session files are temporary. To return to the installed OS, power cycle the RAM session without holding FEL. If boot stalls, capture the serial log, remove power and retry normal boot. Do not erase NAND or save U-Boot variables.
+6. Try `free`, `ps`, `uname -a`, `vi` and `busybox --list`. All session files are temporary. If an OS is installed, to return to it, power cycle the RAM session without holding FEL. If boot stalls, capture the serial log, remove power and retry normal boot. Do not erase NAND or save U-Boot variables.
 
 The RAM path uses [sunxi FEL](https://docs.u-boot.org/en/latest/board/allwinner/sunxi.html) to start the Pro SPL and U-Boot. Both U-Boot and Linux have MTD disabled. No graphical desktop, package manager or persistent user data. The local serial shell has unrestricted root access. Use in a trusted setting only.
 

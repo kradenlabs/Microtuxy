@@ -25,6 +25,6 @@ find . -print0 | LC_ALL=C sort -z | cpio --null -o -H newc --owner=0:0 --reprodu
 gzip -9n <"$out/root.cpio.tmp" >"$out/rootfs.gz"
 cd "$out"
 rm root.cpio.tmp
-printf 'setenv bootargs console=ttyS0,115200n8 rdinit=/init panic=0\nbootz 0x42000000 0x43000000:0x%x 0x42f00000\n' "$(stat -c%s rootfs.gz)" >boot.cmd
+printf 'setenv bootargs console=ttyS0,115200n8 rdinit=/init panic=0 g_serial.iProduct=Microtuxy g_serial.iSerialNumber=MicrotuxyPro\nbootz 0x42000000 0x43000000:0x%x 0x42f00000\n' "$(stat -c%s rootfs.gz)" >boot.cmd
 mkimage -A arm -O linux -T script -C none -n Microtuxy -d boot.cmd boot.scr
 sha256sum u-boot-sunxi-with-spl.bin zImage sun5i-gr8-chip-pro.dtb rootfs.gz boot.scr >SHA256SUMS

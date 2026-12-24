@@ -56,16 +56,20 @@ def detect():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["check", "probe", "boot"], nargs="?", default="check")
-    action = parser.parse_args().action
+    parser.add_argument("--expect-device")
+    args = parser.parse_args()
+    action = args.action
     files = verify(DIST)
     print("Verified C.H.I.P. Pro RAM bundle (%d bytes)." % sum(map(len, files.values())))
     if action == "check":
         return
     port, listing = detect()
+    if args.expect_device and listing.split() != args.expect_device.split():
+        raise ValueError("FEL device changed before transfer")
     print(listing, "\nThis chip ID cannot prove the board model.")
     if action == "probe":
         return
-    if input("Confirm the physical board. Type CHIP PRO RAM to boot > ") != "CHIP PRO RAM":
+    if input("Confirm the physical board. Type CHIP PRO RAM to boot > ").rstrip("\r") != "CHIP PRO RAM":
         raise ValueError("Cancelled")
     with tempfile.TemporaryDirectory() as tmp:
         for name, blob in files.items():
@@ -76,7 +80,7 @@ def main():
         for name, address in LOAD.items():
             cmd.extend(["write", hex(address), name])
         subprocess.run(cmd, cwd=tmp, check=True)
-    print("Transfer finished. Check UART1 at 115200 8N1 for the microtuxy# prompt.")
+    print("Transfer finished. Check USB serial or UART1 at 115200 8N1 for the microtuxy# prompt.")
 
 
 if __name__ == "__main__":

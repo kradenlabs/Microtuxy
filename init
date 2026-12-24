@@ -10,6 +10,15 @@ mount -t devpts devpts /dev/pts
 mount -t tmpfs -o size=16m tmpfs /tmp
 ifconfig lo 127.0.0.1 up
 cd /root
+# Run a separate USB shell so UART1 remains usable during enumeration.
+(
+    while true; do
+        if [ -c /dev/ttyGS0 ]; then
+            setsid -c sh -i </dev/ttyGS0 >/dev/ttyGS0 2>&1
+        fi
+        sleep 1
+    done
+) &
 echo
 echo 'Microtuxy | C.H.I.P. Pro | RAM session'
 echo "Wi-Fi commands: wifi scan, wifi connect, wifi status, wifi off"
