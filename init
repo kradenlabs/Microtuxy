@@ -1,0 +1,20 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export HOME=/root TERM=vt100
+export PS1='microtuxy# '
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+mount -t tmpfs -o size=16m tmpfs /tmp
+ifconfig lo 127.0.0.1 up
+cd /root
+echo
+echo 'Microtuxy | C.H.I.P. Pro | RAM session'
+echo "Wi-Fi commands: wifi scan, wifi connect, wifi status, wifi off"
+echo 'Files disappear on power off. Try free, ps, dmesg or busybox --list.'
+while true; do
+    setsid cttyhack sh -i
+    sleep 1
+done

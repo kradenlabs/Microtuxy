@@ -1,0 +1,90 @@
+#!/bin/sh
+set -eu
+umask 077
+dir=/run/wifi
+mkdir -p "$dir"
+cli() { wpa_cli -p "$dir/control" -i wlan0 "$@"; }
+stop_wifi() {
+    if [ -f "$dir/dhcp.pid" ]; then
+        pid=$(cat "$dir/dhcp.pid")
+        if [ "$(cat "/proc/$pid/comm" 2>/dev/null || true)" = udhcpc ]; then
+            kill "$pid" 2>/dev/null || true
+        fi
+    fi
+    if cli terminate >/dev/null 2>&1; then sleep 1; fi
+    ifconfig wlan0 0.0.0.0 down 2>/dev/null || true
+    rm -f "$dir/dhcp.pid" "$dir/config" "$dir/bound" /etc/resolv.conf
+}
+start_wifi() {
+    ifconfig wlan0 up
+    wpa_supplicant -B -Dnl80211 -i wlan0 -c "$dir/config"
+}
+case "${1:-}" in
+    off) stop_wifi; exit ;;
+    connect|scan|status) ;;
+    *) echo 'Usage: wifi scan | connect | status | off'; exit 2 ;;
+esac
+if [ ! -d /sys/class/net/wlan0 ]; then
+    echo 'No wlan0 detected. Check dmesg for rtw, firmware and mmc messages.' >&2
+    exit 1
+fi
+case "$1" in
+    status)
+        ifconfig wlan0
+        cli status || echo 'Wi-Fi is idle.'
+        ;;
+    scan)
+        if ! cli ping >/dev/null 2>&1; then
+            echo "ctrl_interface=$dir/control" >"$dir/config"
+            start_wifi
+        fi
+        cli scan
+        sleep 5
+        cli scan_results
+        ;;
+    connect)
+        printf 'Network name (SSID): '
+        IFS= read -r ssid
+        [ -n "$ssid" ] && [ "${#ssid}" -le 32 ] || exit 1
+        echo 'Enter WPA2 passphrase (input hidden).'
+        trap 'stty echo; exit 1' INT TERM HUP
+        key=$(wpa_passphrase "$ssid" | sed -n 's/^[[:space:]]*psk=\([0-9a-f]*\)$/\1/p')
+        trap - INT TERM HUP
+        [ "${#key}" = 64 ] || { echo 'Passphrase rejected.' >&2; exit 1; }
+        stop_wifi
+        cat >"$dir/config" <<CONF
+ctrl_interface=$dir/control
+network={
+    ssid="$ssid"
+    key_mgmt=WPA-PSK
+    proto=RSN
+    pairwise=CCMP
+    psk=$key
+}
+CONF
+        unset key
+        start_wifi
+        n=0
+        until cli status | grep -qx 'wpa_state=COMPLETED'; do
+            n=$((n+1))
+            if [ "$n" -ge 35 ]; then
+                echo 'Association timed out. Check the SSID and WPA2 password.' >&2
+                stop_wifi
+                exit 1
+            fi
+            sleep 1
+        done
+        udhcpc -f -i wlan0 -s /bin/dhcp </dev/null >"$dir/dhcp.log" 2>&1 &
+        echo "$!" >"$dir/dhcp.pid"
+        n=0
+        until [ -f "$dir/bound" ]; do
+            n=$((n+1))
+            if [ "$n" -ge 15 ]; then
+                echo 'Associated, still waiting for DHCP. See /run/wifi/dhcp.log.' >&2
+                exit 1
+            fi
+            sleep 1
+        done
+        ifconfig wlan0
+        ;;
+esac

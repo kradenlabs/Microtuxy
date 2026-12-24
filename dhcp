@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+[ "$interface" = wlan0 ] || exit 1
+case "$1" in
+    deconfig)
+        ifconfig wlan0 0.0.0.0
+        rm -f /run/wifi/bound /etc/resolv.conf
+        ;;
+    bound|renew)
+        ifconfig wlan0 "$ip" netmask "${subnet:-255.255.255.0}" up
+        route del default dev wlan0 2>/dev/null || true
+        for gateway in ${router:-}; do
+            route add default gw "$gateway" dev wlan0
+            break
+        done
+        : >/etc/resolv.conf
+        for server in ${dns:-}; do
+            printf 'nameserver %s\n' "$server" >>/etc/resolv.conf
+        done
+        touch /run/wifi/bound
+        ;;
+esac
