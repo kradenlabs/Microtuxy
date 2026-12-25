@@ -9,6 +9,7 @@ mkdir -p bin sbin usr/bin usr/sbin root etc proc sys dev tmp run
 cp "$out/busybox" bin/
 tar xzf "$out/sdk.tar.gz"
 cp "$out/../mtc.py" bin/mtc
+cp "$out/../mano" bin/mano
 mkdir -p apps examples
 cp "$out/../examples/"* examples/
 for app in "$out/../apps/"*.mtx; do
@@ -16,7 +17,8 @@ for app in "$out/../apps/"*.mtx; do
     python3 "$out/../mtc.py" info "$app" >/dev/null
     cp "$app" apps/
 done
-chmod 644 apps/*.mtx 2>/dev/null || true
+test -s apps/mano.rs.mtx || { echo "Missing built-in Mano app" >&2; exit 1; }
+chmod 644 apps/*.mtx
 echo Microtuxy >etc/microtuxy
 mkdir -p lib/firmware/rtw88
 cp "$out/../firmware/rtw8723d_fw.bin" lib/firmware/rtw88/

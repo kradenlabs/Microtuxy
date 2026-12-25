@@ -21,6 +21,7 @@ cd /root
 ) &
 echo
 echo 'Microtuxy | C.H.I.P. Pro | RAM session'
+echo "Editor: mano [file] | Register a command: mtc cmndio /apps/example.mtx"
 echo "Apps: ls /apps | mtc run /apps/hello.rs.mtx | python | micropython"
 echo "Wi-Fi commands: wifi scan, wifi connect, wifi status, wifi off"
 echo 'Files disappear on power off. Try free, ps, dmesg or busybox --list.'

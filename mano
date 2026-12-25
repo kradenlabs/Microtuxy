@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /bin/mtc run /apps/mano.rs.mtx "$@"

@@ -2,6 +2,36 @@
 
 For a Git checkout, follow **Build and tests** first to create dist. For a prebuilt ZIP, start with the offline check. The USB loader runs a temporary Linux system and leaves the original installation in place. Only the optional on-board installer writes files to internal storage. Neither path replaces the bootloader.
 
+## Register an app as a command
+
+Mano is built in. Run `mano notes.txt` immediately after boot.
+
+Use `mtc cmndio /apps/exampleapp.mtx` to register an existing app as `exampleapp`. Commands forward arguments to the app using the same unprivileged launcher as `mtc run`. A real example with the included Rust app is
+
+```sh
+mtc cmndio /apps/hello.rs.mtx
+hello
+```
+
+The default name drops .mtx and any trailing .rs, .py or .micro.py. To pick another name use `mtc cmndio /apps/hello.py.mtx greet`, then `greet`. Names start with an ASCII letter and may contain letters, numbers, underscores and hyphens. Existing commands are protected. Register only trusted files in /apps. Registrations last until power-off or reboot. Mano is included in the RAM image on every boot.
+
+## Mano editor
+
+Start a fresh RAM boot with this bundle. Run `mano hello.py` at the Microtuxy prompt. Type directly, with no insert mode. Relative paths use **/tmp** because the editor runs as an unprivileged MTC app. To try the saved file run `python /tmp/hello.py` or `mtc build /tmp/hello.py /tmp/hello.mtx` followed by `mtc run /tmp/hello.mtx`.
+
+| Keys | Action |
+| --- | --- |
+| Arrows, Home, End, Page Up/Down | Move around |
+| Ctrl+S | Save |
+| Ctrl+O | Save as. Edit the name, then press Enter. Ctrl+C cancels. |
+| Ctrl+X or Ctrl+Q | Exit. For unsaved changes, Y saves, N discards, Ctrl+C cancels. |
+| Ctrl+K, Ctrl+U | Cut a line, paste the last cut line |
+| Backspace, Delete, Tab | Remove text or indent with spaces |
+
+Use an 80 by 24 terminal or larger for USB serial. The editor is for small UTF-8 files up to 256 KiB. It displays non-ASCII characters as question marks and existing tabs as > while retaining their original values. Save a copy before disconnecting power. Files live only in RAM.
+
+The Rust source is in mano.rs. To rebuild, move the old apps/mano.rs.mtx outside apps first and run `bash mtc.sh mano.rs` in Ubuntu. Run `python3 test-mano.py` for the QEMU editor test.
+
 ## Microtuxy apps
 
 Use this developer bundle as a unit. The older RC3 loader expects a smaller RAM image. Close any older emulator or USB terminal before starting the new one. A fresh RAM boot clears session files, so save work first.
@@ -51,7 +81,7 @@ Run `bash test-apps.sh` in Ubuntu for the QEMU app checks. The hardware test of 
 
 ## Windows USB terminal
 
-Extract the complete **Microtuxy-Developer.zip** folder and keep Microtuxy.exe beside flash.py and dist. Use a trusted PC. The USB port exposes an unauthenticated root shell.
+Extract the complete **Microtuxy-Mano-Commands.zip** folder and keep Microtuxy.exe beside flash.py and dist. Use a trusted PC. The USB port exposes an unauthenticated root shell.
 
 In RC2 the bare Pro booted Linux 6.12.85 over USB, returned a shell, detected wlan0 and reported about 8.3 MiB used at idle. Wi-Fi association and DHCP are unverified.
 

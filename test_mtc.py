@@ -5,6 +5,12 @@ from unittest.mock import patch
 import mtc
 
 class AppTests(unittest.TestCase):
+    def test_command_names(self):
+        for filename in ('demo.mtx','demo.rs.mtx','demo.py.mtx','demo.micro.py.mtx'):
+            self.assertEqual(mtc.command_name(filename),'demo')
+        with patch.object(mtc,'guest',return_value=False), self.assertRaises(ValueError):
+            mtc.cmndio('/apps/hello.py.mtx')
+
     def test_examples(self):
         for name, kind in [('hello.rs',mtc.RUST), ('hello.py',mtc.PY), ('blink.micro.py',mtc.MICRO)]:
             file = 'apps/' + name + '.mtx'

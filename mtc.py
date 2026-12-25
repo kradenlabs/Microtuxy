@@ -15,6 +15,7 @@ PY, MICRO, RUST = 1, 2, 3
 USAGE = """mtc build FILE.py|FILE.micro.py|FILE.rs [OUTPUT.mtx]
 mtc run FILE.mtx [arguments...]
 mtc info FILE.mtx
+mtc cmndio /apps/FILE.mtx [COMMAND]
 Use the PC cross-compiler for Rust. Only run trusted apps."""
 COMPILE = """import sys,marshal,os
 src=sys.argv[1]
@@ -134,11 +135,58 @@ def run(name, args):
         sys.exit(subprocess.call(['/bin/micropython','-c','import app',*args],cwd=d))
 
 
+def command_name(filename):
+    if not filename.endswith('.mtx'):
+        raise ValueError('Expected a .mtx app')
+    stem = filename[:-4]
+    for suffix in ('.micro.py', '.py', '.rs'):
+        if stem.endswith(suffix):
+            return stem[:-len(suffix)]
+    return stem
+
+
+def cmndio(path, alias=None):
+    if not guest() or os.geteuid() != 0:
+        raise ValueError('Register commands from the Microtuxy root shell')
+    path = os.path.abspath(path)
+    if os.path.dirname(path) != '/apps' or os.path.islink(path) or not os.path.isfile(path):
+        raise ValueError('Choose a regular app in /apps')
+    stem = command_name(os.path.basename(path))
+    name = stem if alias is None else alias
+    if (not name or len(name) > 64 or not name.isascii() or not name[0].isalpha()
+            or any(not (ch.isalnum() or ch in "_-") for ch in name)):
+        raise ValueError('Choose a command starting with a letter, using letters, digits, - or _')
+    read_app(path)
+    import shlex
+    script = '#!/bin/sh\nexec /bin/mtc run ' + shlex.quote(path) + ' "$@"\n'
+    destination = '/bin/' + name
+    if os.path.isfile(destination) and not os.path.islink(destination):
+        with open(destination, 'rb') as f:
+            if f.read(len(script.encode()) + 1) == script.encode():
+                print(name, 'is already installed')
+                return
+    # This minimal ash build lacks "command -v". Reserve builtins and keywords too.
+    reserved = set(("alias bg break case cd command continue do done echo elif else "
+                    "esac eval exec exit export false fc fg fi for getopts hash help "
+                    "if in jobs kill local printf pwd read readonly return set shift "
+                    "source test then time times trap true type ulimit umask unalias "
+                    "unset until wait while").split())
+    if name in reserved or any(os.path.lexists(folder + '/' + name)
+                               for folder in ('/bin', '/sbin', '/usr/bin', '/usr/sbin')):
+        raise ValueError('Command already in use. Pass a different name after the app path.')
+    with open(destination, 'x', encoding='utf-8') as f:
+        f.write(script)
+    os.chmod(destination, 0o755)
+    print('Ready:', name, '(this RAM session)')
+
+
 def main(args):
     if len(args)>=2:
         cmd,name,*rest=args
         if cmd=='build' and len(rest)<=1:
             return build(name,rest[0] if rest else os.path.splitext(name)[0]+'.mtx')
+        if cmd=='cmndio' and len(rest)<=1:
+            return cmndio(name,*rest)
         if cmd=='run':
             return run(name,rest)
         if cmd=='info' and not rest:
