@@ -168,3 +168,8 @@ sudo bash test-install.sh
 ```
 
 The last command uses a temporary chroot on the build host. The smoke test fixture under tests is only for QEMU. The board uses dist/sun5i-gr8-chip-pro.dtb. The build script downloads hash-pinned upstream Linux 6.12.85, U-Boot 2025.01 BusyBox 1.37.0, libnl 3.11.0 and wpa_supplicant 2.11 archives. The scripts describe the configuration changes and dist contains the resolved configs. See GPL-2.0.txt and upstream licenses. The static BusyBox uses the Ubuntu armhf glibc toolchain. For redistribution, include corresponding sources and satisfy all applicable license requirements.
+
+## Contributors
+
+- **Joshua ([@sillyjoshua](https://github.com/sillyjoshua))** created Microtuxy and tested it on the C.H.I.P. Pro.
+- **OpenAI Codex** provided AI assistance with the Linux build, USB loader, MTC compiler, Mano editor, documentation and emulator tests.
